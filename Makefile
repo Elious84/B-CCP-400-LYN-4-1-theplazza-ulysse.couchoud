@@ -7,7 +7,7 @@
 
 SRC = ./src/Main.cpp\
 	./src/Mutex.cpp\
-	./src/pizza/Pizza.cpp\
+	./src/ipc/IPC.cpp\
 
 OBJ_DIR = build
 OBJ = $(SRC:./src/%.cpp=$(OBJ_DIR)/%.o)
