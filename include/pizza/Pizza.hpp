@@ -15,12 +15,13 @@
 
 class Pizza : public IPizza {
 protected:
-    PizzaType type;
-    PizzaSize size;
-    int quantity;
-    std::vector<Ingredient> ingredients;
-    float baseBakingTime;
-    std::string name;
+    PizzaType _type;
+    PizzaSize _size;
+    int _quantity;
+    std::vector<Ingredient> _ingredients;
+    float _baseBakingTime;
+    float _multiplier;
+    std::string _name;
 
 public:
     Pizza(PizzaType type, PizzaSize size, int quantity, float baseBakingTime,
@@ -29,9 +30,10 @@ public:
     PizzaType getType() const override;
     PizzaSize getSize() const override;
     int getQuantity() const override;
-    float getBakingTime(float multiplier) const override;
+    float getBakingTime() const override;
     std::vector<Ingredient> getIngredients() const override;
     std::string getName() const override;
+    void setMultiplier(float multiplier) override;
     // void pack(/* votre structure de données */) const override;
 };
 

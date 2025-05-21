@@ -9,12 +9,10 @@
 
 std::shared_ptr<IPizza> Storage::popPizza()
 {
-    this->_mutex.lock();
     if (this->_pizzas.empty())
         return nullptr;
     auto pizza = this->_pizzas.back();
     this->_pizzas.pop_back();
-    this->_mutex.unlock();
     return pizza;
 }
 
@@ -23,6 +21,7 @@ void Storage::pushPizza(std::shared_ptr<IPizza> pizza)
     this->_mutex.lock();
     this->_pizzas.push_back(pizza);
     this->_mutex.unlock();
+    this->_contains++;
 }
 
 void Storage::addIngredient(Ingredient ingredient)
@@ -39,5 +38,22 @@ bool Storage::removeIngredient(Ingredient ingredient)
     this->_mutex.lock();
     this->_ingredients[ingredient]--;
     this->_mutex.unlock();
+    return true;
+}
+
+void Storage::toggleLock()
+{
+    if (this->_is_lock)
+        this->_mutex.unlock();
+    else
+        this->_mutex.lock();
+}
+
+bool Storage::ingredientAvailable(std::vector<Ingredient> ingredient) const
+{
+    for (auto &it : ingredient) {
+        if (this->_ingredients[it] == 0)
+            return false;
+    }
     return true;
 }

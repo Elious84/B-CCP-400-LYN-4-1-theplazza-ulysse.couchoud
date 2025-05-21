@@ -9,41 +9,45 @@
 
 Pizza::Pizza(PizzaType type, PizzaSize size, int quantity,
     float baseBakingTime, const std::string &name)
-    : type(type), size(size), quantity(quantity),
-      baseBakingTime(baseBakingTime), name(name)
+    : _type(type), _size(size), _quantity(quantity),
+      _baseBakingTime(baseBakingTime), _name(name)
 {
 }
 
 PizzaType Pizza::getType() const
 {
-    return type;
+    return _type;
 }
 
 PizzaSize Pizza::getSize() const
 {
-    return size;
+    return _size;
 }
 
 int Pizza::getQuantity() const
 {
-    return quantity;
+    return _quantity;
 }
 
-float Pizza::getBakingTime(float multiplier) const
+float Pizza::getBakingTime() const
 {
-    return baseBakingTime * multiplier;
+    return _baseBakingTime * _multiplier;
 }
 
 std::vector<Ingredient> Pizza::getIngredients() const
 {
-    return ingredients;
+    return _ingredients;
 }
 
 std::string Pizza::getName() const
 {
-    return name;
+    return _name;
 }
 
+void Pizza::setMultiplier(float multiplier)
+{
+    _multiplier = multiplier;
+}
 // void Pizza::pack(/* votre structure de données */) const
 // {
 //     // Implémentation commune de la sérialisation
@@ -53,26 +57,26 @@ std::string Pizza::getName() const
 MargaritaPizza::MargaritaPizza(PizzaSize size, int quantity)
     : Pizza(PizzaType::Margarita, size, quantity, 1.0f, "Margarita")
 {
-    ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere};
+    _ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere};
 }
 
 ReginaPizza::ReginaPizza(PizzaSize size, int quantity)
     : Pizza(PizzaType::Regina, size, quantity, 2.0f, "Regina")
 {
-    ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere,
+    _ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere,
         Ingredient::Ham, Ingredient::Mushrooms};
 }
 
 AmericanaPizza::AmericanaPizza(PizzaSize size, int quantity)
     : Pizza(PizzaType::Americana, size, quantity, 2.0f, "Americana")
 {
-    ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere,
+    _ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere,
         Ingredient::Steak};
 }
 
 FantasiaPizza::FantasiaPizza(PizzaSize size, int quantity)
     : Pizza(PizzaType::Fantasia, size, quantity, 4.0f, "Fantasia")
 {
-    ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Eggplant,
+    _ingredients = {Ingredient::Dough, Ingredient::Tomato, Ingredient::Eggplant,
         Ingredient::GoatCheese, Ingredient::ChiefLove};
 }

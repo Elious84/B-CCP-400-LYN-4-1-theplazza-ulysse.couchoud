@@ -8,13 +8,9 @@
 #ifndef IPIZZA_HPP_
 #define IPIZZA_HPP_
 
-#pragma once
-
 #include <memory>
 #include <string>
 #include <vector>
-
-#pragma once
 
 enum PizzaType { Regina = 1, Margarita = 2, Americana = 4, Fantasia = 8 };
 
@@ -39,10 +35,11 @@ public:
     virtual PizzaType getType() const = 0;
     virtual PizzaSize getSize() const = 0;
     virtual int getQuantity() const = 0;
-    virtual float getBakingTime(float multiplier) const = 0;
+    virtual float getBakingTime() const = 0;
     virtual std::vector<Ingredient> getIngredients() const = 0;
     virtual std::string getName() const = 0;
     virtual void pack() const = 0;
+    virtual void setMultiplier(float multiplier) = 0;
     static std::unique_ptr<IPizza> unpack();
 };
 

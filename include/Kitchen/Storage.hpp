@@ -32,6 +32,7 @@ class Storage {
          * @brief Mutex for thread-safe access to storage
          */
         mutable std::mutex _mutex{};
+        bool _is_lock = false;
 
         /**
          * @brief Collection of prepared pizzas
@@ -79,5 +80,8 @@ class Storage {
          * @note Thread-safe operation using atomic operations
          */
         bool removeIngredient(Ingredient ingredient);
+
+        void toggleLock();
+        bool ingredientAvailable(std::vector<Ingredient> ingredient) const;
 };
 #endif
