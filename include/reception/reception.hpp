@@ -24,6 +24,7 @@ class Reception {
         ~Reception();
         void toggleLock();
         float getMultiplier() const;
+        int getRegenTime() const;
 };
 
 #endif /* !RECEPTION_HPP_ */

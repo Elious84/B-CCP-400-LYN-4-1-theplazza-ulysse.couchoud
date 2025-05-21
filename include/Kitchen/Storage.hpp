@@ -84,5 +84,6 @@ class Storage {
 
         void toggleLock();
         bool ingredientAvailable(std::vector<Ingredient> ingredient) const;
+        std::array<std::atomic<int>, 9> &getIngredients();
 };
 #endif

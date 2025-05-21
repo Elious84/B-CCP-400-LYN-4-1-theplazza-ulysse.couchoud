@@ -49,5 +49,18 @@ class Kitchen {
          * @param pizza Shared pointer to the Pizza to be prepared
          */
         static void threadCook(std::shared_ptr<bool> is_open, Reception &reception, std::shared_ptr<Storage> storage, std::shared_ptr<IPizza> pizza);
+
+        /**
+         * @brief Thread function for periodically replenishing ingredients
+         * 
+         * This function runs in a separate thread and periodically adds ingredients
+         * to all storage instances when they fall below a threshold level. It uses
+         * the regeneration time from reception to determine update frequency.
+         * 
+         * @param storages Vector of shared pointers to Storage instances
+         * @param storage_mutex Mutex for thread-safe access to the storage vector
+         * @param reception Reference to the Reception providing regeneration timing
+         */
+        static void updateIngredient(std::vector<std::shared_ptr<Storage>> &storages, std::mutex &storage_mutex, Reception &reception);
 };
 #endif

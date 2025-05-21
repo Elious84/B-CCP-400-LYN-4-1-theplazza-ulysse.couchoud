@@ -7,6 +7,7 @@
 
 #include "Kitchen/Kitchen.hpp"
 #include "ThreadPool.hpp"
+#include <iostream>
 
 void Kitchen::threadCook(std::shared_ptr<bool> is_open, Reception &reception, std::shared_ptr<Storage> storage, std::shared_ptr<IPizza> pizza)
 {
@@ -51,5 +52,26 @@ void Kitchen::threadKitchen(std::shared_ptr<bool> is_open, Reception &reception,
                 is_opens.erase(is_opens.begin() + i);
             }
         }
+    }
+}
+
+void Kitchen::updateIngredient(std::vector<std::shared_ptr<Storage>> &storages, std::mutex &storage_mutex, Reception &reception)
+{
+    while (true) {
+        std::chrono::microseconds duration(reception.getRegenTime());
+        std::this_thread::sleep_for(duration);
+
+        for (auto &storage : storages) {
+            storage->toggleLock();
+            storage_mutex.lock();
+            for (int i = 0; i < 9; i++) {
+                if (storage->getIngredients()[i] < 5) {
+                    storage->addIngredient(static_cast<Ingredient>(i));
+                }
+            }
+            storage->toggleLock();
+            storage_mutex.unlock();
+        }
+        std::cout << "[THREAD] ingredients updated\n" << std::endl;
     }
 }

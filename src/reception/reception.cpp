@@ -20,3 +20,8 @@ float Reception::getMultiplier() const
 {
     return this->cookingMultiplier;
 }
+
+int Reception::getRegenTime() const
+{
+    return this->regenerationTime;
+}

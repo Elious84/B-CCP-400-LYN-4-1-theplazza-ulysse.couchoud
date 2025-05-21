@@ -58,3 +58,8 @@ bool Storage::ingredientAvailable(std::vector<Ingredient> ingredient) const
     }
     return true;
 }
+
+std::array<std::atomic<int>, 9> &Storage::getIngredients()
+{
+    return this->_ingredients;
+}
