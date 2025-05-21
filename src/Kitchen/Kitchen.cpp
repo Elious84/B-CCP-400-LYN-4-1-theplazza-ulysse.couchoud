@@ -14,11 +14,13 @@ void Kitchen::threadCook(std::shared_ptr<bool> is_open, Reception &reception, st
 
     while (!storage->ingredientAvailable(ingredient)) {};
 
-    time_t deadline = UPDATE_TIME;
+    time_t deadline = NOW + std::chrono::microseconds(static_cast<int64_t>(pizza->getBakingTime() * reception.getMultiplier() * 1000000));
     while (true)
         if (NOW >= deadline)
             break;
-    storage->pushPizza(pizza);
+    reception.toggleLock();
+    reception._outPizzas.push_back(pizza);
+    reception.toggleLock();
     *is_open = false;
 }
 
@@ -39,7 +41,7 @@ void Kitchen::threadKitchen(std::shared_ptr<bool> is_open, Reception &reception,
         auto pizza = storage->popPizza();
         if (pizza != nullptr) {
             deadline = UPDATE_TIME;
-            cooks.add(threadKitchen, is_opens.back(), std::ref(reception), storage, pizza);
+            cooks.add(threadCook, is_opens.back(), std::ref(reception), storage, pizza);
         }
         storage->toggleLock();
         for (int i = 0; i < is_opens.size(); i++) {
