@@ -9,6 +9,7 @@
 #include <vector>
 #include <array>
 #include "pizza/IPizza.hpp"
+#include "reception/reception.hpp"
 
 #ifndef STORAGE_HPP
     #define STORAGE_HPP

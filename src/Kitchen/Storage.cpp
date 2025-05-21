@@ -21,7 +21,7 @@ void Storage::pushPizza(std::shared_ptr<IPizza> pizza)
     this->_mutex.lock();
     this->_pizzas.push_back(pizza);
     this->_mutex.unlock();
-    this->_contains++;
+    this->_contains--;
 }
 
 void Storage::addIngredient(Ingredient ingredient)
@@ -47,6 +47,7 @@ void Storage::toggleLock()
         this->_mutex.unlock();
     else
         this->_mutex.lock();
+    this->_is_lock = !this->_is_lock;
 }
 
 bool Storage::ingredientAvailable(std::vector<Ingredient> ingredient) const

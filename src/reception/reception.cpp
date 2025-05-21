@@ -5,3 +5,18 @@
 ** reception
 */
 
+#include "reception/reception.hpp"
+
+void Reception::toggleLock()
+{
+    if (this->_is_lock)
+        this->_mutex.unlock();
+    else
+        this->_mutex.lock();
+    this->_is_lock = !this->_is_lock;
+}
+
+float Reception::getMultiplier() const
+{
+    return this->cookingMultiplier;
+}
