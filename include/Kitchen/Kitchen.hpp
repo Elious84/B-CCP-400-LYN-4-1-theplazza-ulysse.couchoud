@@ -62,5 +62,19 @@ class Kitchen {
          * @param reception Reference to the Reception providing regeneration timing
          */
         static void updateIngredient(std::vector<std::shared_ptr<Storage>> &storages, std::mutex &storage_mutex, Reception &reception);
+        /**
+         * @brief Function for safely terminating kitchen operations
+         * 
+         * This function handles the shutdown process for a kitchen, ensuring all resources
+         * are properly cleaned up. It stops all running cook threads, closes storage access,
+         * and signals to the reception that the kitchen is no longer operational.
+         * 
+         * @param storages Vector of shared pointers to Storage instances to be cleaned up
+         * @param storage_mutex Mutex for thread-safe access to the storage vector
+         * @param reception Reference to the Reception to update kitchen status
+         * @param cooks ThreadPool of cook threads that need to be terminated
+         * @param is_opens Vector of shared pointers to booleans controlling thread execution
+         */
+        static void terminateKitchen(std::vector<std::shared_ptr<Storage>> &storages, std::mutex &storage_mutex, Reception &reception, ThreadPool &cooks, std::vector<std::shared_ptr<bool>> &is_opens);
 };
 #endif

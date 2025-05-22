@@ -5,8 +5,9 @@
 ** IPizza
 */
 
-#ifndef IPIZZA_HPP_
-#define IPIZZA_HPP_
+#ifndef IPIZZA_HPP
+    #define IPIZZA_HPP
+    #define ENUM_TO_STRING(enum_val) #enum_val
 
 #include <memory>
 #include <string>
@@ -27,6 +28,42 @@ enum Ingredient {
     GoatCheese,
     ChiefLove
 };
+
+inline const char* PizzaTypeToString(PizzaType type) {
+    switch (type) {
+        case Regina: return "Regina";
+        case Margarita: return "Margarita";
+        case Americana: return "Americana";
+        case Fantasia: return "Fantasia";
+        default: return "Unknown";
+    }
+}
+
+inline const char* PizzaSizeToString(PizzaSize size) {
+    switch (size) {
+        case S: return "S";
+        case M: return "M";
+        case L: return "L";
+        case XL: return "XL";
+        case XXL: return "XXL";
+        default: return "Unknown";
+    }
+}
+
+inline const char* IngredientToString(Ingredient ingredient) {
+    switch (ingredient) {
+        case Dough: return "Dough";
+        case Tomato: return "Tomato";
+        case Gruyere: return "Gruyere";
+        case Ham: return "Ham";
+        case Mushrooms: return "Mushrooms";
+        case Steak: return "Steak";
+        case Eggplant: return "Eggplant";
+        case GoatCheese: return "GoatCheese";
+        case ChiefLove: return "ChiefLove";
+        default: return "Unknown";
+    }
+}
 
 class IPizza {
 public:

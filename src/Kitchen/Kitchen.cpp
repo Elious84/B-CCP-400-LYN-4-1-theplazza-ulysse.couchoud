@@ -75,3 +75,26 @@ void Kitchen::updateIngredient(std::vector<std::shared_ptr<Storage>> &storages, 
         std::cout << "[THREAD] ingredients updated\n" << std::endl;
     }
 }
+
+void Kitchen::terminateKitchen(std::vector<std::shared_ptr<Storage>> &storages, std::mutex &storage_mutex, Reception &reception, ThreadPool &cooks, std::vector<std::shared_ptr<bool>> &is_opens)
+{
+    while (true) {
+        reception.toggleLock();
+        storage_mutex.lock();
+        for (int i = 0; i < is_opens.size(); i++) {
+            if (!*is_opens[i]) {
+                cooks.remove(i);
+                is_opens.erase(is_opens.begin() + i);
+                storages.erase(storages.begin() + i);
+                std::cout << "[THREAD] a kitchen closed (thread killed)\n" << std::endl;
+                i = 0;
+            }
+        }
+        for (auto &outPizza : reception._outPizzas)
+            std::cout << "[THREAD] a pizza is ready: " << PizzaTypeToString(outPizza->getType()) << " " << PizzaSizeToString(outPizza->getSize()) << std::endl;
+        reception._outPizzas.clear();
+        reception.toggleLock();
+        storage_mutex.unlock();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
