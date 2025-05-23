@@ -5,7 +5,7 @@
 ** Main
 */
 
-#include "../include/reception/reception.hpp"
+#include "../include/Reception.hpp"
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
 
     Reception reception(cookingTimeMultiplier, numCooksPerKitchen,
         regenerationTimeMs);
-    reception.start();
+    reception.run();
 
     return 0;
 }

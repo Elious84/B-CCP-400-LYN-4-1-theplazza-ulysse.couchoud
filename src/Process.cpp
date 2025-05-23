@@ -6,92 +6,57 @@
 */
 
 #include "../include/Process.hpp"
-#include <iostream>
 #include <signal.h>
 #include <stdexcept>
-#include <sys/wait.h>
-#include <unistd.h>
 
-Process::Process(const std::string &name)
-    : _pid(getpid()), _isChild(false), _name(name)
+Process::Process() : _pid(-1), _isParent(true)
 {
 }
 
 Process::~Process()
 {
-}
-
-Process::Process(Process &&other)
-    : _pid(other._pid), _isChild(other._isChild), _name(std::move(other._name))
-{
-    // Réinitialiser l'autre processus
-    other._pid = -1;
-    other._isChild = false;
-}
-
-Process &Process::operator=(Process &&other)
-{
-    if (this != &other) {
-        _pid = other._pid;
-        _isChild = other._isChild;
-        _name = std::move(other._name);
-
-        // Réinitialiser l'autre processus
-        other._pid = -1;
-        other._isChild = false;
+    if (_isParent && _pid > 0 && isAlive()) {
+        kill();
+        wait();
     }
-    return *this;
 }
 
-pid_t Process::fork(std::function<int()> childFunction)
+pid_t Process::fork()
 {
-    pid_t pid = ::fork();
+    _pid = ::fork();
 
-    if (pid < 0) {
-        // Erreur
+    if (_pid == -1) {
         throw std::runtime_error("Fork failed");
-    } else if (pid == 0) {
-        // Processus enfant
-        _isChild = true;
-        _pid = getpid();
-
-        // Exécuter la fonction de l'enfant et sortir
-        exit(childFunction());
-    } else {
-        // Processus parent
-        _pid = pid;
-        _isChild = false;
     }
 
-    return pid;
+    if (_pid == 0) {
+        _isParent = false;
+    }
+
+    return _pid;
 }
 
-void Process::waitForChild()
+void Process::wait()
 {
-    if (_isChild) {
-        throw std::runtime_error("Child process cannot wait for itself");
-    }
-
-    int status;
-    pid_t result = waitpid(_pid, &status, 0);
-
-    if (result < 0) {
-        throw std::runtime_error("Wait for child failed");
+    if (_pid > 0 && _isParent) {
+        int status;
+        waitpid(_pid, &status, 0);
     }
 }
 
 void Process::kill(int signal)
 {
-    if (_isChild) {
-        throw std::runtime_error("Child process cannot kill itself this way");
-    }
-
-    if (::kill(_pid, signal) < 0) {
-        throw std::runtime_error("Kill failed");
+    if (_pid > 0 && _isParent) {
+        ::kill(_pid, signal);
     }
 }
 
-pid_t Process::getCurrentPid()
+bool Process::isAlive() const
 {
-    return getpid();
+    if (_pid <= 0)
+        return false;
+
+    int status;
+    pid_t result = waitpid(_pid, &status, WNOHANG);
+    return result == 0;
 }

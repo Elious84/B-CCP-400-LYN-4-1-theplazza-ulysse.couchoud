@@ -6,8 +6,14 @@
 ##
 
 SRC = ./src/Main.cpp\
-	./src/Mutex.cpp\
-	./src/ipc/IPC.cpp\
+	./src/Cook.cpp\
+	./src/IPC.cpp\
+	./src/Kitchen.cpp\
+	./src/OrderParser.cpp\
+	./src/Pizza.cpp\
+	./src/Process.cpp\
+	./src/Reception.cpp\
+	./src/ThreadPool.cpp\
 
 OBJ_DIR = build
 OBJ = $(SRC:./src/%.cpp=$(OBJ_DIR)/%.o)
