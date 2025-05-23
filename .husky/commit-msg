@@ -1,0 +1,11 @@
+#!/bin/bash
+commit_msg=$(cat "$1")
+NC='\033[0m'
+RED='\e[1;31m'
+pattern='\[(ADD|UP|DELETE|FIX|MERGE|CHORE)\]:\s(.+)'
+
+if ! echo "$commit_msg" | grep -Eq "$pattern"; then
+  echo -e "${RED}Error: Commit message is not respected."
+  echo -e "Please refer to the documentation for syntax: https://github.com/EpitechPromo2028/B-CCP-400-LYN-4-1-theplazza-ulysse.couchoud/wiki/Git-Commit-Norme${NC}"
+  exit 1
+fi

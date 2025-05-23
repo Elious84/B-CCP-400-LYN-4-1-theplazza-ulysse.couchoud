@@ -1,0 +1,24 @@
+#!/bin/bash
+NC='\033[0m'
+RED='\e[1;31m'
+
+branch_msg=$(git rev-parse --abbrev-ref HEAD)
+main_pattern='^(main|develop|staging\/(\d+(\.\d+)*))$'
+task_pattern='^(feat|fix|chore|hotfixes)\/(\S+)$'
+release_pattern=''
+main_error=false
+task_error=false
+
+if [[ ! "$branch_msg" =~ $main_pattern ]]; then
+    main_error=true
+fi
+
+if [[ ! "$branch_msg" =~ $task_pattern ]]; then
+    task_error=true
+fi
+
+if "$main_error" == false && "$task_error" == false; then
+    echo -e "${RED}Error: Branch name is not respected."
+    echo -e "Please refer to the documentation for syntax: https://github.com/AETHER-ENGINE/DOCUMENTATION/wiki/Git-Branch-Model#main-branches${NC}"
+    exit 1
+fi
