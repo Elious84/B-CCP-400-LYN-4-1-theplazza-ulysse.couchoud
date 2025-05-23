@@ -2,7 +2,7 @@
 commit_msg=$(cat "$1")
 NC='\033[0m'
 RED='\e[1;31m'
-pattern='\[(ADD|UP|DELETE|FIX|MERGE|CHORE)\]:\s(.+)'
+pattern='\[(ADD|UPDATE|DELETE|FIX|MERGE|CHORE)\]:\s(.+)'
 
 if ! echo "$commit_msg" | grep -Eq "$pattern"; then
   echo -e "${RED}Error: Commit message is not respected."
