@@ -13,23 +13,23 @@
 #include <unistd.h>
 
 class IPC {
-public:
-    IPC();
-    ~IPC();
+    public:
+        IPC();
+        ~IPC();
 
-    void createPipe();
-    void send(const std::string &message);
-    std::string receive();
-    void closeWrite();
-    void closeRead();
+        void createPipe();
+        void send(const std::string &message);
+        std::string receive();
+        void closeWrite();
+        void closeRead();
 
-    // Operator overloads
-    IPC &operator<<(const std::string &message);
-    IPC &operator>>(std::string &message);
+        // Operator overloads
+        IPC &operator<<(const std::string &message);
+        IPC &operator>>(std::string &message);
 
-private:
-    int _readFd;
-    int _writeFd;
-    bool _pipeCreated;
-};
+    private:
+        int _readFd;
+        int _writeFd;
+        bool _pipeCreated;
+    };
 #endif /* !IPC_HPP_ */

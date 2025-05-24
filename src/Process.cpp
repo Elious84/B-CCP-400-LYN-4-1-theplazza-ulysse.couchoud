@@ -60,3 +60,8 @@ bool Process::isAlive() const
     pid_t result = waitpid(_pid, &status, WNOHANG);
     return result == 0;
 }
+
+void Process::setPid(pid_t pid)
+{
+    this->_pid = pid;
+}

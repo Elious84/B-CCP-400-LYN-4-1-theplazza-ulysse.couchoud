@@ -14,19 +14,20 @@
 #include <memory>
 
 class Process {
-public:
-    Process();
-    ~Process();
+    public:
+        Process();
+        ~Process();
 
-    pid_t fork();
-    void wait();
-    void kill(int signal = SIGTERM);
-    bool isAlive() const;
-    pid_t getPid() const { return _pid; }
+        pid_t fork();
+        void wait();
+        void kill(int signal = SIGTERM);
+        bool isAlive() const;
+        pid_t getPid() const { return _pid; }
+        void setPid(pid_t pid);
 
-private:
-    pid_t _pid;
-    bool _isParent;
+    private:
+        pid_t _pid;
+        bool _isParent;
 };
 
 #endif /* !PROCESS_HPP_ */

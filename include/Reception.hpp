@@ -18,40 +18,37 @@
 #include <thread>
 #include <vector>
 
-struct KitchenInfo {
-    std::unique_ptr<Process> process;
-    std::unique_ptr<IPC> ipc;
-    int id;
-    int currentLoad;
-
-    KitchenInfo(int kitchenId) : id(kitchenId), currentLoad(0)
-    {
-    }
+class KitchenInfo {
+    public:
+        KitchenInfo(int kitchenId);
+        ~KitchenInfo();
+        std::unique_ptr<Process> process;
+        std::unique_ptr<IPC> ipc;
+        int id;
+        int currentLoad;
+    private:
 };
 
 class Reception {
-public:
-    Reception(double timeMultiplier, int cooksPerKitchen, int restockTime);
-    ~Reception();
+    public:
+        Reception(double timeMultiplier, int cooksPerKitchen, int restockTime);
+        ~Reception();
 
-    void run();
+        void run();
 
-private:
-    double _timeMultiplier;
-    int _cooksPerKitchen;
-    int _restockTime;
+    private:
+        double _timeMultiplier;
+        int _cooksPerKitchen;
+        int _restockTime;
 
-    std::vector<std::unique_ptr<KitchenInfo>> _kitchens;
-    int _nextKitchenId;
+        std::vector<std::unique_ptr<KitchenInfo>> _kitchens;
+        int _nextKitchenId;
 
-    void processCommand(const std::string &command);
-    void handleOrder(const std::string &orderStr);
-    void showStatus();
-    void createKitchen();
-    void distributePizzas(const std::vector<std::shared_ptr<Pizza>> &pizzas);
-    int findBestKitchen() const;
-    void cleanupDeadKitchens();
-    bool sendPizzaToKitchen(int kitchenIndex, std::shared_ptr<Pizza> pizza);
-    void updateKitchenLoad();
+        void processCommand(const std::string &command);
+        void handleOrder(const std::string &orderStr);
+        void showStatus();
+        void createKitchen();
+        void cleanKitchen();
 };
+
 #endif /* !RECEPTION_HPP_ */

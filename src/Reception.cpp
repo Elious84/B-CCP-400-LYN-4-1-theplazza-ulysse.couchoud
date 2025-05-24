@@ -29,18 +29,22 @@ Reception::Reception(double timeMultiplier, int cooksPerKitchen,
 
 Reception::~Reception()
 {
-    for (auto &kitchen : _kitchens) {
-        if (kitchen && kitchen->process && kitchen->process->isAlive()) {
-            if (kitchen->ipc) {
-                try {
-                    Message shutdownMsg(MessageType::SHUTDOWN);
-                    kitchen->ipc->send(shutdownMsg.pack());
-                } catch (...) {
-                    // IPC might be broken, force kill
-                }
-            }
-            kitchen->process->kill();
-        }
+}
+
+KitchenInfo::KitchenInfo(int kitchenId) : id(kitchenId), currentLoad(0)
+{
+}
+
+KitchenInfo::~KitchenInfo()
+{
+}
+
+void Reception::processCommand(const std::string &command)
+{
+    if (command == "status") {
+        showStatus();
+    } else {
+        handleOrder(command);
     }
 }
 
@@ -58,7 +62,6 @@ void Reception::run()
         if (line.empty())
             continue;
 
-        // Trim whitespace
         line.erase(0, line.find_first_not_of(" \t"));
         line.erase(line.find_last_not_of(" \t") + 1);
 
@@ -68,69 +71,12 @@ void Reception::run()
 
         try {
             processCommand(line);
-            updateKitchenLoad();// Update kitchen loads periodically
         } catch (const std::exception &e) {
             std::cerr << "Error: " << e.what() << std::endl;
         }
-
-        cleanupDeadKitchens();
     }
 
     std::cout << "Reception shutting down..." << std::endl;
-}
-
-void Reception::processCommand(const std::string &command)
-{
-    if (command == "status") {
-        showStatus();
-    } else {
-        handleOrder(command);
-    }
-}
-
-void Reception::handleOrder(const std::string &orderStr)
-{
-    try {
-        auto orders = OrderParser::parseOrder(orderStr);
-        auto pizzas = OrderParser::createPizzas(orders);
-
-        if (pizzas.empty()) {
-            std::cout << "No valid pizzas in order" << std::endl;
-            return;
-        }
-
-        std::cout << "Order received: " << pizzas.size() << " pizza(s)"
-                  << std::endl;
-        distributePizzas(pizzas);
-
-    } catch (const std::exception &e) {
-        std::cerr << "Invalid order format: " << e.what() << std::endl;
-        std::cerr << "Example: regina XXL x2; fantasia M x3" << std::endl;
-    }
-}
-
-void Reception::showStatus()
-{
-    cleanupDeadKitchens();
-
-    if (_kitchens.empty()) {
-        std::cout << "No kitchens currently running" << std::endl;
-        return;
-    }
-
-    std::cout << "\n=== KITCHEN STATUS ===" << std::endl;
-    std::cout << "Number of active kitchens: " << _kitchens.size()
-              << std::endl;
-
-    for (auto &kitchen : _kitchens) {
-        if (kitchen && kitchen->process && kitchen->process->isAlive()) {
-            std::cout << "Kitchen " << kitchen->id << ": PID "
-                      << kitchen->process->getPid()
-                      << " - Load: " << kitchen->currentLoad << "/"
-                      << (2 * _cooksPerKitchen) << std::endl;
-        }
-    }
-    std::cout << "=====================\n" << std::endl;
 }
 
 void Reception::createKitchen()
@@ -155,6 +101,8 @@ void Reception::createKitchen()
             // Parent process - close read end, keep write end
             kitchenInfo->ipc->closeRead();
 
+            kitchenInfo->process->setPid(pid);
+
             _kitchens.push_back(std::move(kitchenInfo));
             std::cout << "Created kitchen " << _nextKitchenId << " with PID "
                       << pid << std::endl;
@@ -165,122 +113,110 @@ void Reception::createKitchen()
     }
 }
 
-void Reception::distributePizzas(
-    const std::vector<std::shared_ptr<Pizza>> &pizzas)
+void Reception::handleOrder(const std::string &orderStr)
 {
-    for (auto &pizza : pizzas) {
-        int bestKitchen = findBestKitchen();
+    this->cleanKitchen();
+    try {
+        auto orders = OrderParser::parseOrder(orderStr);
+        auto pizzas = OrderParser::createPizzas(orders);
 
-        if (bestKitchen == -1) {
-            // No available kitchen, create a new one
-            createKitchen();
-            bestKitchen = _kitchens.size() - 1;
-
-            // Give time for the kitchen to start
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (pizzas.empty()) {
+            std::cout << "No valid pizzas in order" << std::endl;
+            return;
         }
 
-        if (sendPizzaToKitchen(bestKitchen, pizza)) {
-            _kitchens[bestKitchen]->currentLoad++;
-            std::cout << "Assigned " << pizza->getTypeName() << " "
-                      << pizza->getSizeName() << " to kitchen "
-                      << _kitchens[bestKitchen]->id << std::endl;
-        } else {
-            std::cerr << "Failed to send pizza to kitchen "
-                      << _kitchens[bestKitchen]->id << std::endl;
-            // Retry or create new kitchen
-            createKitchen();
-            if (sendPizzaToKitchen(_kitchens.size() - 1, pizza)) {
-                _kitchens.back()->currentLoad++;
-                std::cout << "Retried: Assigned " << pizza->getTypeName()
-                          << " " << pizza->getSizeName() << " to kitchen "
-                          << _kitchens.back()->id << std::endl;
+        std::cout << "Order received: " << pizzas.size() << " pizza(s)" << std::endl;
+
+        for (const auto& pizza : pizzas) { // Ou juste boucler N fois si vous n'avez pas d'objets Pizza
+            KitchenInfo *targetKitchen = nullptr;
+
+            // Find existing kitchen
+            for (auto &kitchenPtr : _kitchens) {
+                if (kitchenPtr->process->isAlive() && 
+                    kitchenPtr->currentLoad < (_cooksPerKitchen * 2)) {
+                    targetKitchen = kitchenPtr.get();
+                    std::cout << "Found existing Kitchen " << targetKitchen->id << " with capacity." << std::endl;
+                    break;
+                }
+            }
+
+            // If no kitchen, create a new one
+            if (!targetKitchen) {
+                createKitchen();
+                if (_kitchens.empty() || !_kitchens.back()->process->isAlive()) {
+                    std::cerr << "Failed to assign pizza, no kitchen available." << std::endl;
+                    continue;
+                }
+                targetKitchen = _kitchens.back().get();
+                 std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
+            }
+
+            // Assign pizza to the avaible kitchen
+            if (targetKitchen) {
+                std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
+                targetKitchen->currentLoad++;
+                
+                try {
+                    Message pizzaMsg(MessageType::PIZZA_ORDER, pizza->serialize());
+                    targetKitchen->ipc->send(pizzaMsg.pack());
+                } catch (const std::exception &e) {
+                    std::cerr << "IPC send failed: " << e.what() << std::endl;
+                }
             }
         }
-    }
-}
 
-bool Reception::sendPizzaToKitchen(int kitchenIndex,
-    std::shared_ptr<Pizza> pizza)
-{
-    if (kitchenIndex < 0
-        || kitchenIndex >= static_cast<int>(_kitchens.size())) {
-        return false;
-    }
-
-    auto &kitchen = _kitchens[kitchenIndex];
-    if (!kitchen || !kitchen->ipc) {
-        return false;
-    }
-
-    try {
-        Message pizzaMsg(MessageType::PIZZA_ORDER, pizza->serialize());
-        kitchen->ipc->send(pizzaMsg.pack());
-        return true;
     } catch (const std::exception &e) {
-        std::cerr << "IPC send failed: " << e.what() << std::endl;
-        return false;
+        std::cerr << "Invalid order format: " << e.what() << std::endl;
+        std::cerr << "Example: regina XXL x2; fantasia M x3" << std::endl;
     }
 }
 
-int Reception::findBestKitchen() const
+void Reception::cleanKitchen()
+{
+    pid_t exited_pid;
+    int status;
+
+    // Boucle tant que waitpid récupère un enfant terminé de manière non bloquante
+    while ((exited_pid = waitpid(-1, &status, WNOHANG)) > 0) {
+        std::cout << "Reception: Kitchen process with PID " << exited_pid << " has finished." << std::endl;
+
+        auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
+                                 [exited_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
+                                     // Important: Assurez-vous que ki_ptr et ki_ptr->process sont valides
+                                     // et que ki_ptr->process->getPid() existe et retourne le PID stocké.
+                                     return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == exited_pid;
+                                 });
+
+        if (it != _kitchens.end()) {
+            _kitchens.erase(it, _kitchens.end());
+            std::cout << "Reception: Removed KitchenInfo for PID " << exited_pid << " from list." << std::endl;
+        } else {
+            // Cela pourrait arriver si le PID n'était pas dans la liste pour une raison quelconque,
+            // ce qui serait généralement inattendu si la gestion des PID est correcte.
+            std::cout << "Reception: KitchenInfo for PID " << exited_pid 
+                      << " was reaped but not found in the active list (already removed or never added properly?)." << std::endl;
+        }
+    }
+}
+
+void Reception::showStatus()
 {
     if (_kitchens.empty()) {
-        return -1;
+        std::cout << "No kitchens currently running" << std::endl;
+        return;
     }
 
-    int bestKitchen = -1;
-    int minLoad = INT_MAX;
+    std::cout << "\n=== KITCHEN STATUS ===" << std::endl;
+    std::cout << "Number of active kitchens: " << _kitchens.size()
+              << std::endl;
 
-    for (size_t i = 0; i < _kitchens.size(); ++i) {
-        auto &kitchen = _kitchens[i];
+    for (auto &kitchen : _kitchens) {
         if (kitchen && kitchen->process && kitchen->process->isAlive()) {
-            // Check if kitchen can accept more pizzas
-            if (kitchen->currentLoad < (2 * _cooksPerKitchen)
-                && kitchen->currentLoad < minLoad) {
-                minLoad = kitchen->currentLoad;
-                bestKitchen = static_cast<int>(i);
-            }
+            std::cout << "Kitchen " << kitchen->id << ": PID "
+                      << kitchen->process->getPid()
+                      << " - Load: " << kitchen->currentLoad << "/"
+                      << (2 * _cooksPerKitchen) << std::endl;
         }
     }
-
-    return bestKitchen;
-}
-
-void Reception::updateKitchenLoad()
-{
-    // This would be called when receiving completion messages from kitchens
-    // For now, we'll implement a simple periodic update
-    static auto lastUpdate = std::chrono::steady_clock::now();
-    auto now = std::chrono::steady_clock::now();
-
-    if (std::chrono::duration_cast<std::chrono::seconds>(now - lastUpdate)
-            .count()
-        >= 2) {
-        for (auto &kitchen : _kitchens) {
-            if (kitchen && kitchen->currentLoad > 0) {
-                kitchen->currentLoad = std::max(0, kitchen->currentLoad - 1);
-            }
-        }
-        lastUpdate = now;
-    }
-}
-
-void Reception::cleanupDeadKitchens()
-{
-    auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
-        [](const std::unique_ptr<KitchenInfo> &kitchen) {
-            return !kitchen || !kitchen->process
-                || !kitchen->process->isAlive();
-        });
-
-    if (it != _kitchens.end()) {
-        size_t removed = std::distance(it, _kitchens.end());
-        _kitchens.erase(it, _kitchens.end());
-
-        if (removed > 0) {
-            std::cout << "Cleaned up " << removed << " inactive kitchen(s)"
-                      << std::endl;
-        }
-    }
+    std::cout << "=====================\n" << std::endl;
 }
