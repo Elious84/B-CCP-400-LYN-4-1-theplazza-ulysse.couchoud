@@ -127,7 +127,8 @@ void Reception::handleOrder(const std::string &orderStr)
 
         std::cout << "Order received: " << pizzas.size() << " pizza(s)" << std::endl;
 
-        for (const auto& pizza : pizzas) { // Ou juste boucler N fois si vous n'avez pas d'objets Pizza
+        for (const auto& pizza : pizzas) {
+            this->cleanKitchen();
             KitchenInfo *targetKitchen = nullptr;
 
             // Find existing kitchen
@@ -143,24 +144,30 @@ void Reception::handleOrder(const std::string &orderStr)
             // If no kitchen, create a new one
             if (!targetKitchen) {
                 createKitchen();
-                if (_kitchens.empty() || !_kitchens.back()->process->isAlive()) {
-                    std::cerr << "Failed to assign pizza, no kitchen available." << std::endl;
-                    continue;
-                }
                 targetKitchen = _kitchens.back().get();
-                 std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
+                std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
             }
 
             // Assign pizza to the avaible kitchen
             if (targetKitchen) {
-                std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
                 targetKitchen->currentLoad++;
-                
                 try {
                     Message pizzaMsg(MessageType::PIZZA_ORDER, pizza->serialize());
                     targetKitchen->ipc->send(pizzaMsg.pack());
+                    std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
                 } catch (const std::exception &e) {
-                    std::cerr << "IPC send failed: " << e.what() << std::endl;
+                    std::cerr << "IPC send failed for Kitchen " << targetKitchen->id << ": " << e.what() << ". Assuming it's dead." << std::endl;
+                    targetKitchen->currentLoad--; // Annule l'augmentation de charge
+                    // *** La cuisine est considérée comme morte - La supprimer IMMÉDIATEMENT ***
+                    pid_t dead_pid = targetKitchen->process->getPid();
+                    auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
+                                             [dead_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
+                                                 return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == dead_pid;
+                                             });
+                    if (it != _kitchens.end()) {
+                         _kitchens.erase(it, _kitchens.end());
+                         std::cout << "Reception: Removed Kitchen " << targetKitchen->id << " (PID " << dead_pid << ") due to IPC failure." << std::endl;
+                    }
                 }
             }
         }
@@ -176,14 +183,11 @@ void Reception::cleanKitchen()
     pid_t exited_pid;
     int status;
 
-    // Boucle tant que waitpid récupère un enfant terminé de manière non bloquante
     while ((exited_pid = waitpid(-1, &status, WNOHANG)) > 0) {
         std::cout << "Reception: Kitchen process with PID " << exited_pid << " has finished." << std::endl;
 
         auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
                                  [exited_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
-                                     // Important: Assurez-vous que ki_ptr et ki_ptr->process sont valides
-                                     // et que ki_ptr->process->getPid() existe et retourne le PID stocké.
                                      return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == exited_pid;
                                  });
 
@@ -191,8 +195,6 @@ void Reception::cleanKitchen()
             _kitchens.erase(it, _kitchens.end());
             std::cout << "Reception: Removed KitchenInfo for PID " << exited_pid << " from list." << std::endl;
         } else {
-            // Cela pourrait arriver si le PID n'était pas dans la liste pour une raison quelconque,
-            // ce qui serait généralement inattendu si la gestion des PID est correcte.
             std::cout << "Reception: KitchenInfo for PID " << exited_pid 
                       << " was reaped but not found in the active list (already removed or never added properly?)." << std::endl;
         }

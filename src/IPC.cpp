@@ -8,6 +8,7 @@
 #include "../include/IPC.hpp"
 #include <cstring>
 #include <stdexcept>
+#include <fcntl.h>
 
 IPC::IPC() : _readFd(-1), _writeFd(-1), _pipeCreated(false)
 {
@@ -29,6 +30,7 @@ void IPC::createPipe()
     _readFd = pipefd[0];
     _writeFd = pipefd[1];
     _pipeCreated = true;
+    fcntl(_readFd, F_SETFL, O_NONBLOCK);
 }
 
 void IPC::send(const std::string &message)
@@ -50,6 +52,9 @@ std::string IPC::receive()
 
     size_t length;
     ssize_t bytesRead = read(_readFd, &length, sizeof(length));
+    if (bytesRead == -1 && errno == EAGAIN) {
+        return "";
+    }
     if (bytesRead <= 0) {
         return "";
     }
