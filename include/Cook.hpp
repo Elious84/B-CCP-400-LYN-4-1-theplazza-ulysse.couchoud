@@ -6,35 +6,29 @@
 */
 
 #ifndef COOK_HPP_
-#define COOK_HPP_
+    #define COOK_HPP_
 
-#pragma once
 #include "Pizza.hpp"
 #include <atomic>
 #include <chrono>
 #include <memory>
 
 class Cook {
-public:
-    Cook(int id, double timeMultiplier);
-    ~Cook() = default;
+    public:
+        Cook(int id, double timeMultiplier, int kitchenId);
+        ~Cook() = default;
 
-    void cookPizza(std::shared_ptr<Pizza> pizza);
-    bool isBusy() const
-    {
-        return _isBusy;
-    }
-    int getId() const
-    {
-        return _id;
-    }
+        void cookPizza(std::shared_ptr<Pizza> pizza);
+        bool isBusy() const;
+        int getId() const;
 
-private:
-    int _id;
-    double _timeMultiplier;
-    std::atomic<bool> _isBusy;
+    private:
+        int _id;
+        int _kitchenId;
+        double _timeMultiplier;
+        std::atomic<bool> _isBusy;
 
-    void simulateCooking(std::chrono::milliseconds cookingTime);
+        void simulateCooking(std::chrono::milliseconds cookingTime);
 };
 
 #endif /* !COOK_HPP_ */

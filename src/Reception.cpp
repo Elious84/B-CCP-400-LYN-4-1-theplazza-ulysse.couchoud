@@ -55,7 +55,7 @@ void Reception::run()
     std::cout
         << "Order format: <type> <size> x<quantity>[; <type> <size> x<quantity>]*"
         << std::endl;
-    std::cout << "Example: regina XXL x2; fantasia M x3" << std::endl;
+    std::cout << "Example: regina XXL x2; fantasia M x3\n" << std::endl;
 
     std::string line;
     while (std::getline(std::cin, line)) {
@@ -104,8 +104,7 @@ void Reception::createKitchen()
             kitchenInfo->process->setPid(pid);
 
             _kitchens.push_back(std::move(kitchenInfo));
-            std::cout << "Created kitchen " << _nextKitchenId << " with PID "
-                      << pid << std::endl;
+            //std::cout << "Created kitchen " << _nextKitchenId << " with PID " << pid << std::endl;
             _nextKitchenId++;
         }
     } catch (const std::exception &e) {
@@ -125,7 +124,7 @@ void Reception::handleOrder(const std::string &orderStr)
             return;
         }
 
-        std::cout << "Order received: " << pizzas.size() << " pizza(s)" << std::endl;
+        std::cout << "Reception: received " << pizzas.size() << " pizza(s)" << std::endl;
 
         for (const auto& pizza : pizzas) {
             this->cleanKitchen();
@@ -136,7 +135,7 @@ void Reception::handleOrder(const std::string &orderStr)
                 if (kitchenPtr->process->isAlive() && 
                     kitchenPtr->currentLoad < (_cooksPerKitchen * 2)) {
                     targetKitchen = kitchenPtr.get();
-                    std::cout << "Found existing Kitchen " << targetKitchen->id << " with capacity." << std::endl;
+                    //std::cout << "Found existing Kitchen " << targetKitchen->id << " with capacity." << std::endl;
                     break;
                 }
             }
@@ -145,7 +144,7 @@ void Reception::handleOrder(const std::string &orderStr)
             if (!targetKitchen) {
                 createKitchen();
                 targetKitchen = _kitchens.back().get();
-                std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
+                //std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
             }
 
             // Assign pizza to the avaible kitchen
@@ -154,20 +153,9 @@ void Reception::handleOrder(const std::string &orderStr)
                 try {
                     Message pizzaMsg(MessageType::PIZZA_ORDER, pizza->serialize());
                     targetKitchen->ipc->send(pizzaMsg.pack());
-                    std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
+                    //std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
                 } catch (const std::exception &e) {
-                    std::cerr << "IPC send failed for Kitchen " << targetKitchen->id << ": " << e.what() << ". Assuming it's dead." << std::endl;
-                    targetKitchen->currentLoad--; // Annule l'augmentation de charge
-                    // *** La cuisine est considérée comme morte - La supprimer IMMÉDIATEMENT ***
-                    pid_t dead_pid = targetKitchen->process->getPid();
-                    auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
-                                             [dead_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
-                                                 return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == dead_pid;
-                                             });
-                    if (it != _kitchens.end()) {
-                         _kitchens.erase(it, _kitchens.end());
-                         std::cout << "Reception: Removed Kitchen " << targetKitchen->id << " (PID " << dead_pid << ") due to IPC failure." << std::endl;
-                    }
+                    std::cerr << "IPC send failed: " << e.what() << std::endl;
                 }
             }
         }
@@ -187,9 +175,9 @@ void Reception::cleanKitchen()
         std::cout << "Reception: Kitchen process with PID " << exited_pid << " has finished." << std::endl;
 
         auto it = std::remove_if(_kitchens.begin(), _kitchens.end(),
-                                 [exited_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
-                                     return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == exited_pid;
-                                 });
+            [exited_pid](const std::unique_ptr<KitchenInfo>& ki_ptr) {
+                return ki_ptr && ki_ptr->process && ki_ptr->process->getPid() == exited_pid;
+            });
 
         if (it != _kitchens.end()) {
             _kitchens.erase(it, _kitchens.end());

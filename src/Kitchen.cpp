@@ -20,7 +20,7 @@ Kitchen::Kitchen(int id, int numCooks, double timeMultiplier, int restockTime,
     _threadPool = std::make_unique<ThreadPool>(numCooks);
 
     for (int i = 0; i < numCooks; ++i) {
-        _cooks.push_back(std::make_unique<Cook>(i, timeMultiplier));
+        _cooks.push_back(std::make_unique<Cook>(i, timeMultiplier, id));
     }
 
     initializeStock();
