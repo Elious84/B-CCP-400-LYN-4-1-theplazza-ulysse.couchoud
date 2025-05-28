@@ -18,7 +18,6 @@ std::vector<PizzaOrder> OrderParser::parseOrder(const std::string &orderStr)
     std::string pizzaStr;
 
     while (std::getline(iss, pizzaStr, ';')) {
-        // Remove leading/trailing whitespace
         pizzaStr.erase(0, pizzaStr.find_first_not_of(" \t"));
         pizzaStr.erase(pizzaStr.find_last_not_of(" \t") + 1);
 

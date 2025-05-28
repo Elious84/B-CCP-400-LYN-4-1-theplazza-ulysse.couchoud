@@ -23,7 +23,6 @@ class IPC {
         void closeWrite();
         void closeRead();
 
-        // Operator overloads
         IPC &operator<<(const std::string &message);
         IPC &operator>>(std::string &message);
 

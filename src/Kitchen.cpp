@@ -7,6 +7,7 @@
 
 #include "../include/Kitchen.hpp"
 #include "../include/Serialization.hpp"
+#include "IPC.hpp"
 #include <iostream>
 #include <thread>
 #include <unistd.h>
@@ -38,7 +39,6 @@ void Kitchen::run()
     std::thread queueProcessor(&Kitchen::processPizzaQueue, this);
     std::thread inactivityChecker(&Kitchen::checkInactivity, this);
 
-    // Wait for threads to finish
     if (ipcHandler.joinable())
         ipcHandler.join();
     if (restockThread.joinable())
@@ -83,7 +83,6 @@ void Kitchen::handleIPC()
                     break;
             }
         } catch (const std::exception &e) {
-            // IPC might be broken or parent died
             std::cout << "Kitchen " << _id << " IPC error: " << e.what()
                       << std::endl;
             break;
@@ -181,12 +180,9 @@ void Kitchen::processPizzaQueue()
             consumeIngredients(*pizza);
 
             _threadPool->enqueue([this, pizza]() {
-                // Find available cook
                 for (auto &cook : _cooks) {
                     if (!cook->isBusy()) {
-                        cook->cookPizza(pizza);
-
-                        // Update last activity AFTER cooking is done
+                        cook->cookPizza(pizza, *this->_ipc, this->_stock, this->_stockMutex);
                         _lastActivity = std::chrono::steady_clock::now();
                         break;
                     }
@@ -194,7 +190,6 @@ void Kitchen::processPizzaQueue()
             });
 
         } else if (pizza) {
-            // Put pizza back in queue if no ingredients
             std::lock_guard<std::mutex> lock(_queueMutex);
             _pizzaQueue.push(pizza);
         }
@@ -211,7 +206,6 @@ void Kitchen::checkInactivity()
             std::chrono::duration_cast<std::chrono::seconds>(
                 now - _lastActivity);
 
-        // Check if there's still work to do
         bool hasWork = false;
         {
             std::lock_guard<std::mutex> lock(_queueMutex);
@@ -219,7 +213,6 @@ void Kitchen::checkInactivity()
                 !_pizzaQueue.empty() || _threadPool->getActiveThreads() > 0;
         }
 
-        // Only close if no work AND inactive for 5 seconds
         if (!hasWork && timeSinceLastActivity.count() >= 5) {
             std::cout << "Kitchen " << _id << " closing due to inactivity"
                       << std::endl;

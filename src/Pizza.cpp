@@ -51,8 +51,6 @@ std::string Pizza::getSizeName() const
 void Pizza::initializeIngredients()
 {
     _ingredients.clear();
-
-    // Common ingredients
     _ingredients.push_back(Ingredient::Dough);
     _ingredients.push_back(Ingredient::Tomato);
 

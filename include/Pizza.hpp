@@ -54,7 +54,6 @@ public:
 
     void setCookingTime(std::chrono::milliseconds time) { _cookingTime = time; }
 
-    // Serialization
     std::string serialize() const;
     static Pizza deserialize(const std::string& data);
 

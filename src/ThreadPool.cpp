@@ -62,9 +62,3 @@ void ThreadPool::worker()
         _activeThreads--;
     }
 }
-
-// // Explicit template instantiation
-// template void ThreadPool::enqueue<std::function<void()> &>(
-//     std::function<void()> &);
-// template void ThreadPool::enqueue<std::function<void()>>(
-//     std::function<void()>);

@@ -9,25 +9,28 @@
     #define COOK_HPP_
 
 #include "Pizza.hpp"
+#include "IPC.hpp"
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <map>
 
 class Cook {
     public:
         Cook(int id, double timeMultiplier, int kitchenId);
         ~Cook() = default;
 
-        void cookPizza(std::shared_ptr<Pizza> pizza);
-        bool isBusy() const;
-        int getId() const;
+    void cookPizza(std::shared_ptr<Pizza> pizza, IPC &ipc, std::map<Ingredient, int> &stock, std::mutex &stockMutex);
+
+    bool isBusy() const;
+    int getId() const;
 
     private:
         int _id;
         int _kitchenId;
         double _timeMultiplier;
         std::atomic<bool> _isBusy;
-
+        bool checkIngredient(std::shared_ptr<Pizza> pizza, std::map<Ingredient, int> stock, std::mutex &stockMutex);
         void simulateCooking(std::chrono::milliseconds cookingTime);
 };
 

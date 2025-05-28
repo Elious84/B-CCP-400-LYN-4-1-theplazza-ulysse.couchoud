@@ -8,7 +8,6 @@
 #ifndef RECEPTION_HPP_
 #define RECEPTION_HPP_
 
-#pragma once
 #include "IPC.hpp"
 #include "Kitchen.hpp"
 #include "OrderParser.hpp"

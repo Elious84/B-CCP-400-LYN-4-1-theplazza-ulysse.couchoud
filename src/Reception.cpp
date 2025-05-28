@@ -90,7 +90,6 @@ void Reception::createKitchen()
         pid_t pid = kitchenInfo->process->fork();
 
         if (pid == 0) {
-            // Child process - run kitchen
             kitchenInfo->ipc->closeWrite();
 
             Kitchen kitchen(_nextKitchenId, _cooksPerKitchen, _timeMultiplier,
@@ -98,13 +97,9 @@ void Reception::createKitchen()
             kitchen.run();
             exit(0);
         } else {
-            // Parent process - close read end, keep write end
             kitchenInfo->ipc->closeRead();
-
             kitchenInfo->process->setPid(pid);
-
             _kitchens.push_back(std::move(kitchenInfo));
-            //std::cout << "Created kitchen " << _nextKitchenId << " with PID " << pid << std::endl;
             _nextKitchenId++;
         }
     } catch (const std::exception &e) {
@@ -130,30 +125,24 @@ void Reception::handleOrder(const std::string &orderStr)
             this->cleanKitchen();
             KitchenInfo *targetKitchen = nullptr;
 
-            // Find existing kitchen
             for (auto &kitchenPtr : _kitchens) {
                 if (kitchenPtr->process->isAlive() && 
                     kitchenPtr->currentLoad < (_cooksPerKitchen * 2)) {
                     targetKitchen = kitchenPtr.get();
-                    //std::cout << "Found existing Kitchen " << targetKitchen->id << " with capacity." << std::endl;
                     break;
                 }
             }
 
-            // If no kitchen, create a new one
             if (!targetKitchen) {
                 createKitchen();
                 targetKitchen = _kitchens.back().get();
-                //std::cout << "Assigning to newly created Kitchen " << targetKitchen->id << "." << std::endl;
             }
 
-            // Assign pizza to the avaible kitchen
             if (targetKitchen) {
                 targetKitchen->currentLoad++;
                 try {
                     Message pizzaMsg(MessageType::PIZZA_ORDER, pizza->serialize());
                     targetKitchen->ipc->send(pizzaMsg.pack());
-                    //std::cout << "Assigning 1 pizza to Kitchen " << targetKitchen->id << "." << std::endl;
                 } catch (const std::exception &e) {
                     std::cerr << "IPC send failed: " << e.what() << std::endl;
                 }

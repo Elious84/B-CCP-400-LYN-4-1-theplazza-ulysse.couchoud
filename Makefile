@@ -20,7 +20,7 @@ OBJ = $(SRC:./src/%.cpp=$(OBJ_DIR)/%.o)
 
 NAME = plazza
 
-FLAGS = -std=c++20 -Wall -Wextra -g3
+FLAGS = -std=c++20 -Wall -Wextra -g3 -Iinclude
 
 all: $(NAME)
 
