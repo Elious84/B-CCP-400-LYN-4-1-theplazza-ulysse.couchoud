@@ -40,9 +40,9 @@ PLAZZA est une simulation complète d'une pizzeria utilisant une architecture mu
 │              (Processus Principal)              │
 ├─────────────────────────────────────────────────┤
 │ • Parsing des commandes                         │
-│ • Load balancing                               │
-│ • Gestion du cycle de vie des cuisines         │
-│ • Interface utilisateur                        │
+│ • Load balancing                                │
+│ • Gestion du cycle de vie des cuisines          │
+│ • Interface utilisateur                         │
 └─────────────┬───────────────┬───────────────────┘
               │               │
     ┌─────────▼─────────┐   ┌─▼─────────────────┐
