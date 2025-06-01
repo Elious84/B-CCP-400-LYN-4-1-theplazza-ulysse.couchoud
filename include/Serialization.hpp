@@ -19,7 +19,6 @@ public:
     virtual void unpack(const std::string &data) = 0;
 };
 
-// Message types for IPC communication
 enum class MessageType {
     PIZZA_ORDER = 1,
     PIZZA_READY = 2,

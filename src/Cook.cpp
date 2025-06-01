@@ -23,19 +23,14 @@ bool Cook::checkIngredient(std::shared_ptr<Pizza> pizza,
     std::map<Ingredient, int> &stock, std::mutex &stockMutex)
 {
     std::lock_guard<std::mutex> lock(stockMutex);
-
-    // D'abord vérifier si on a tous les ingrédients nécessaires
     for (const auto &ingredient : pizza->getIngredients()) {
         if (stock[ingredient] <= 0) {
             return false;
         }
     }
-
-    // Si on a tout, consommer les ingrédients
     for (const auto &ingredient : pizza->getIngredients()) {
         stock[ingredient]--;
     }
-
     return true;
 }
 
@@ -53,10 +48,8 @@ void Cook::cookPizza(std::shared_ptr<Pizza> pizza, IPC &ipc,
     std::map<Ingredient, int> &stock, std::mutex &stockMutex)
 {
     _isBusy = true;
-
-    // Attendre d'avoir les ingrédients avec une limite de tentatives
     int attempts = 0;
-    const int maxAttempts = 100;// Éviter la boucle infinie
+    const int maxAttempts = 100;
 
     while (
         !checkIngredient(pizza, stock, stockMutex) && attempts < maxAttempts) {
@@ -71,12 +64,9 @@ void Cook::cookPizza(std::shared_ptr<Pizza> pizza, IPC &ipc,
         _isBusy = false;
         return;
     }
-
     std::cout << "Kitchen " << _kitchenId << ": Cook " << _id
               << " started cooking " << pizza->getTypeName() << " "
               << pizza->getSizeName() << std::endl;
-
-    // Simuler la cuisson avec le multiplicateur de temps
     auto cookingTime = std::chrono::milliseconds(static_cast<long long>(
         pizza->getCookingTime().count() * _timeMultiplier));
     std::this_thread::sleep_for(cookingTime);
@@ -84,8 +74,6 @@ void Cook::cookPizza(std::shared_ptr<Pizza> pizza, IPC &ipc,
     std::cout << "Kitchen " << _kitchenId << ": Cook " << _id
               << " finished cooking " << pizza->getTypeName() << " "
               << pizza->getSizeName() << std::endl;
-
-    // Envoyer un message à la réception que la pizza est prête
     try {
         Message readyMsg(MessageType::PIZZA_READY,
             "Pizza ready: " + pizza->getTypeName() + " "

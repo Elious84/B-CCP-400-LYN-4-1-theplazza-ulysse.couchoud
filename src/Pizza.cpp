@@ -52,8 +52,6 @@ std::string Pizza::getSizeName() const
 void Pizza::initializeIngredients()
 {
     _ingredients.clear();
-
-    // Tous les pizzas ont de la pâte et de la tomate
     _ingredients.push_back(Ingredient::Dough);
     _ingredients.push_back(Ingredient::Tomato);
 
@@ -93,8 +91,6 @@ void Pizza::initializeCookingTime()
             break;
     }
 }
-
-// Méthodes pack/unpack conformes au sujet
 std::string Pizza::pack() const
 {
     std::ostringstream oss;
@@ -128,7 +124,7 @@ std::string Pizza::serialize() const
 
 Pizza Pizza::deserialize(const std::string &data)
 {
-    Pizza pizza(PizzaType::Margarita, PizzaSize::S);// Pizza temporaire
+    Pizza pizza(PizzaType::Margarita, PizzaSize::S);
     pizza.unpack(data);
     return pizza;
 }

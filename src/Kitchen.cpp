@@ -41,7 +41,8 @@ Kitchen::~Kitchen()
                 "Kitchen " + std::to_string(_id) + " shutting down");
             _ipc->send(shutdownMsg.pack());
         }
-    } catch (...) {
+    } catch (const std::exception &e) {
+        std::cerr << "Kitchen not close" << e.what() << std::endl;
     }
 }
 
@@ -273,7 +274,8 @@ void Kitchen::checkInactivity()
                     "Kitchen " + std::to_string(_id)
                         + " closing due to inactivity");
                 _ipc->send(shutdownMsg.pack());
-            } catch (...) {
+            } catch (const std::exception &e) {
+                std::cerr << "Failed to send ready message: " << e.what() << std::endl;
             }
 
             _running = false;

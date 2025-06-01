@@ -63,7 +63,7 @@ private:
     void processPizzaQueue();
     void checkInactivity();
     void handleIPC();
-    void sendStatusResponse();// Nouvelle méthode
+    void sendStatusResponse();
 };
 
 #endif /* !KITCHEN_HPP_ */

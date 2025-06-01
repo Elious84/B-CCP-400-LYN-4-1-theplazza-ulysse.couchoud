@@ -30,14 +30,13 @@ Reception::Reception(double timeMultiplier, int cooksPerKitchen,
 
 Reception::~Reception()
 {
-    // Fermer proprement toutes les cuisines
     for (auto &kitchen : _kitchens) {
         if (kitchen && kitchen->process && kitchen->process->isAlive()) {
             try {
                 Message shutdownMsg(MessageType::SHUTDOWN, "");
                 kitchen->ipc->send(shutdownMsg.pack());
-            } catch (...) {
-                // Ignorer les erreurs de communication
+            } catch (const std::exception &e) {
+                std::cerr << "Failed to send ready message: " << e.what() << std::endl;
             }
             kitchen->process->kill();
         }
@@ -80,22 +79,15 @@ void Reception::run()
 
         if (line.empty())
             continue;
-
-        // Ignorer les commentaires C++
         if (line.length() >= 2 && line.substr(0, 2) == "//")
             continue;
-
         if (line == "exit" || line == "quit") {
             break;
         }
-
         try {
-            // Nettoyer les cuisines fermées AVANT de traiter la commande
             cleanKitchen();
             processCommand(line);
-            // Vérifier les messages de retour des cuisines
             checkKitchenMessages();
-            // Nettoyer à nouveau après traitement
             cleanKitchen();
         } catch (const std::exception &e) {
             std::cerr << "Error: " << e.what() << std::endl;
@@ -107,7 +99,6 @@ void Reception::run()
 
 int Reception::getNextAvailableKitchenId()
 {
-    // Collecter les IDs actuellement utilisés
     std::set<int> usedIds;
     for (const auto &kitchen : _kitchens) {
         if (kitchen) {
@@ -115,22 +106,18 @@ int Reception::getNextAvailableKitchenId()
         }
     }
 
-    // Trouver le plus petit ID disponible (en commençant par 1)
     for (int id = 1; id <= _nextKitchenId; ++id) {
         if (usedIds.find(id) == usedIds.end()) {
             std::cout << "Reusing kitchen ID " << id << std::endl;
             return id;
         }
     }
-
-    // Si tous les IDs sont utilisés, créer un nouveau
     std::cout << "Creating new kitchen ID " << _nextKitchenId << std::endl;
     return _nextKitchenId++;
 }
 
 void Reception::createKitchen()
 {
-    // Utiliser toujours un nouvel ID pour éviter les conflits
     int kitchenId = _nextKitchenId++;
 
     auto kitchenInfo = std::make_unique<KitchenInfo>(kitchenId);
@@ -138,21 +125,14 @@ void Reception::createKitchen()
     kitchenInfo->ipc = std::make_unique<IPC>();
 
     try {
-        // Créer le socket path unique pour cette cuisine
         std::string socketPath =
             "/tmp/plazza_kitchen_" + std::to_string(kitchenId) + ".sock";
-
-        // S'assurer que le socket n'existe pas déjà
         unlink(socketPath.c_str());
-
         kitchenInfo->ipc->createSocket();
         kitchenInfo->ipc->bindSocket(socketPath);
         kitchenInfo->ipc->setNonBlocking(true);
-
         pid_t pid = kitchenInfo->process->fork();
-
         if (pid == 0) {
-            // Processus enfant - cuisine
             auto childIpc = std::make_unique<IPC>();
             childIpc->createSocket();
             childIpc->connectSocket(socketPath);
@@ -162,10 +142,7 @@ void Reception::createKitchen()
             kitchen.run();
             exit(0);
         } else {
-            // Processus parent - réception
             kitchenInfo->process->setPid(pid);
-
-            // Attendre la connexion de la cuisine
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             if (kitchenInfo->ipc->acceptConnection() != -1) {
                 _kitchens.push_back(std::move(kitchenInfo));
@@ -183,9 +160,7 @@ void Reception::createKitchen()
 
 void Reception::handleOrder(const std::string &orderStr)
 {
-    // Nettoyer d'abord les cuisines fermées
     cleanKitchen();
-
     try {
         auto orders = OrderParser::parseOrder(orderStr);
         auto pizzas = OrderParser::createPizzas(orders);
@@ -199,10 +174,7 @@ void Reception::handleOrder(const std::string &orderStr)
                   << std::endl;
 
         for (const auto &pizza : pizzas) {
-            // Nettoyer avant chaque pizza pour s'assurer d'avoir des cuisines valides
             cleanKitchen();
-
-            // Trouver la cuisine avec la charge la plus faible
             KitchenInfo *targetKitchen = findBestKitchen();
 
             if (!targetKitchen) {
@@ -225,7 +197,7 @@ void Reception::handleOrder(const std::string &orderStr)
                     std::cerr << "IPC send failed to kitchen "
                               << targetKitchen->id << ": " << e.what()
                               << std::endl;
-                    targetKitchen->currentLoad--;// Décrémenter en cas d'échec
+                    targetKitchen->currentLoad--;
                 }
             } else {
                 std::cerr << "Failed to find or create a kitchen for pizza"
@@ -273,14 +245,13 @@ void Reception::checkKitchenMessages()
                     if (msg.getType() == MessageType::PIZZA_READY) {
                         std::cout << "[RECEPTION] " << msg.getPayload()
                                   << std::endl;
-                        // Décrémenter la charge de la cuisine
                         if (kitchen->currentLoad > 0) {
                             kitchen->currentLoad--;
                         }
                     }
                 }
             } catch (const std::exception &e) {
-                // Ignorer les erreurs de lecture non-bloquante
+                std::cerr << "Failed to send ready message: " << e.what() << std::endl;
             }
         }
     }
