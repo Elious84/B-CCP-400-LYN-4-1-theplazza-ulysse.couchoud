@@ -2,16 +2,17 @@
 ** EPITECH PROJECT, 2025
 ** B-CCP-400-LYN-4-1-theplazza-ulysse.couchoud
 ** File description:
-** Pizza
+** Pizza - Version avec pack/unpack
 */
 
 #ifndef PIZZA_HPP_
 #define PIZZA_HPP_
 
 #pragma once
+#include "Serialization.hpp"
+#include <chrono>
 #include <string>
 #include <vector>
-#include <chrono>
 
 enum class PizzaType {
     Regina = 1,
@@ -20,13 +21,7 @@ enum class PizzaType {
     Fantasia = 8
 };
 
-enum class PizzaSize {
-    S = 1,
-    M = 2,
-    L = 4,
-    XL = 8,
-    XXL = 16
-};
+enum class PizzaSize { S = 1, M = 2, L = 4, XL = 8, XXL = 16 };
 
 enum class Ingredient {
     Dough = 1,
@@ -40,22 +35,40 @@ enum class Ingredient {
     ChiefLove = 256
 };
 
-class Pizza {
+class Pizza : public Serializable<Pizza> {
 public:
     Pizza(PizzaType type, PizzaSize size);
     ~Pizza() = default;
 
-    PizzaType getType() const { return _type; }
-    PizzaSize getSize() const { return _size; }
+    PizzaType getType() const
+    {
+        return _type;
+    }
+    PizzaSize getSize() const
+    {
+        return _size;
+    }
     std::string getTypeName() const;
     std::string getSizeName() const;
-    std::vector<Ingredient> getIngredients() const { return _ingredients; }
-    std::chrono::milliseconds getCookingTime() const { return _cookingTime; }
+    std::vector<Ingredient> getIngredients() const
+    {
+        return _ingredients;
+    }
+    std::chrono::milliseconds getCookingTime() const
+    {
+        return _cookingTime;
+    }
 
-    void setCookingTime(std::chrono::milliseconds time) { _cookingTime = time; }
+    void setCookingTime(std::chrono::milliseconds time)
+    {
+        _cookingTime = time;
+    }
+
+    std::string pack() const override;
+    void unpack(const std::string &data) override;
 
     std::string serialize() const;
-    static Pizza deserialize(const std::string& data);
+    static Pizza deserialize(const std::string &data);
 
 private:
     PizzaType _type;

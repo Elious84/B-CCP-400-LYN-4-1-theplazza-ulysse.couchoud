@@ -1,13 +1,14 @@
+
 /*
 ** EPITECH PROJECT, 2025
 ** B-CCP-400-LYN-4-1-theplazza-ulysse.couchoud
 ** File description:
-** Kitchen
+** Kitchen - Version corrigée avec meilleure gestion de fermeture
 */
 
 #include "../include/Kitchen.hpp"
+#include "../include/IPC.hpp"
 #include "../include/Serialization.hpp"
-#include "IPC.hpp"
 #include <iostream>
 #include <thread>
 #include <unistd.h>
@@ -27,12 +28,29 @@ Kitchen::Kitchen(int id, int numCooks, double timeMultiplier, int restockTime,
     initializeStock();
 }
 
-Kitchen::~Kitchen() = default;
+Kitchen::~Kitchen()
+{
+    _running = false;
+    if (_threadPool) {
+        _threadPool->stop();
+    }
+
+    try {
+        if (_ipc) {
+            Message shutdownMsg(MessageType::SHUTDOWN,
+                "Kitchen " + std::to_string(_id) + " shutting down");
+            _ipc->send(shutdownMsg.pack());
+        }
+    } catch (...) {
+    }
+}
 
 void Kitchen::run()
 {
     std::cout << "Kitchen " << _id << " started with PID " << getpid()
               << std::endl;
+
+    _ipc->setNonBlocking(true);
 
     std::thread ipcHandler(&Kitchen::handleIPC, this);
     std::thread restockThread(&Kitchen::restockIngredients, this);
@@ -57,7 +75,7 @@ void Kitchen::handleIPC()
         try {
             std::string messageData = _ipc->receive();
             if (messageData.empty()) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 continue;
             }
 
@@ -74,6 +92,9 @@ void Kitchen::handleIPC()
                               << " " << pizza->getSizeName() << std::endl;
                     break;
                 }
+                case MessageType::STATUS_REQUEST:
+                    sendStatusResponse();
+                    break;
                 case MessageType::SHUTDOWN:
                     std::cout << "Kitchen " << _id
                               << " received shutdown signal" << std::endl;
@@ -83,10 +104,24 @@ void Kitchen::handleIPC()
                     break;
             }
         } catch (const std::exception &e) {
-            std::cout << "Kitchen " << _id << " IPC error: " << e.what()
-                      << std::endl;
-            break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
+    }
+}
+
+void Kitchen::sendStatusResponse()
+{
+    try {
+        std::ostringstream status;
+        status << "Kitchen " << _id
+               << " - Active: " << _threadPool->getActiveThreads() << "/"
+               << _numCooks << " - Queue: " << getCurrentLoad();
+
+        Message statusMsg(MessageType::STATUS_RESPONSE, status.str());
+        _ipc->send(statusMsg.pack());
+    } catch (const std::exception &e) {
+        std::cerr << "Kitchen " << _id
+                  << " failed to send status: " << e.what() << std::endl;
     }
 }
 
@@ -124,6 +159,10 @@ void Kitchen::initializeStock()
     _stock[Ingredient::Eggplant] = 5;
     _stock[Ingredient::GoatCheese] = 5;
     _stock[Ingredient::ChiefLove] = 5;
+
+    std::cout << "Kitchen " << _id
+              << " initialized stock with 5 units of each ingredient"
+              << std::endl;
 }
 
 void Kitchen::restockIngredients()
@@ -131,10 +170,18 @@ void Kitchen::restockIngredients()
     while (_running) {
         std::this_thread::sleep_for(std::chrono::milliseconds(_restockTime));
 
-        std::lock_guard<std::mutex> lock(_stockMutex);
-        for (auto &[ingredient, quantity] : _stock) {
-            quantity++;
+        if (!_running)
+            break;
+
+        {
+            std::lock_guard<std::mutex> lock(_stockMutex);
+            for (auto &[ingredient, quantity] : _stock) {
+                quantity++;
+            }
         }
+
+        std::cout << "Kitchen " << _id << " restocked ingredients"
+                  << std::endl;
     }
 }
 
@@ -157,7 +204,7 @@ void Kitchen::consumeIngredients(const Pizza &pizza)
 
     for (const auto &ingredient : pizza.getIngredients()) {
         auto it = _stock.find(ingredient);
-        if (it != _stock.end()) {
+        if (it != _stock.end() && it->second > 0) {
             it->second--;
         }
     }
@@ -176,22 +223,25 @@ void Kitchen::processPizzaQueue()
             }
         }
 
-        if (pizza && hasIngredients(*pizza)) {
-            consumeIngredients(*pizza);
-
-            _threadPool->enqueue([this, pizza]() {
-                for (auto &cook : _cooks) {
-                    if (!cook->isBusy()) {
-                        cook->cookPizza(pizza, *this->_ipc, this->_stock, this->_stockMutex);
-                        _lastActivity = std::chrono::steady_clock::now();
-                        break;
-                    }
+        if (pizza) {
+            Cook *availableCook = nullptr;
+            for (auto &cook : _cooks) {
+                if (!cook->isBusy()) {
+                    availableCook = cook.get();
+                    break;
                 }
-            });
+            }
 
-        } else if (pizza) {
-            std::lock_guard<std::mutex> lock(_queueMutex);
-            _pizzaQueue.push(pizza);
+            if (availableCook) {
+                _threadPool->enqueue([this, pizza, availableCook]() {
+                    availableCook->cookPizza(pizza, *this->_ipc, this->_stock,
+                        this->_stockMutex);
+                    _lastActivity = std::chrono::steady_clock::now();
+                });
+            } else {
+                std::lock_guard<std::mutex> lock(_queueMutex);
+                _pizzaQueue.push(pizza);
+            }
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -214,8 +264,18 @@ void Kitchen::checkInactivity()
         }
 
         if (!hasWork && timeSinceLastActivity.count() >= 5) {
-            std::cout << "Kitchen " << _id << " closing due to inactivity"
+            std::cout << "Kitchen " << _id
+                      << " closing due to inactivity (5+ seconds)"
                       << std::endl;
+
+            try {
+                Message shutdownMsg(MessageType::SHUTDOWN,
+                    "Kitchen " + std::to_string(_id)
+                        + " closing due to inactivity");
+                _ipc->send(shutdownMsg.pack());
+            } catch (...) {
+            }
+
             _running = false;
             break;
         }
@@ -235,8 +295,33 @@ void Kitchen::displayStatus() const
     std::cout << "  Queue size: " << _pizzaQueue.size() << std::endl;
     std::cout << "  Stock:" << std::endl;
 
+    auto getIngredientName = [](Ingredient ingredient) -> std::string {
+        switch (ingredient) {
+            case Ingredient::Dough:
+                return "Dough";
+            case Ingredient::Tomato:
+                return "Tomato";
+            case Ingredient::Gruyere:
+                return "Gruyere";
+            case Ingredient::Ham:
+                return "Ham";
+            case Ingredient::Mushrooms:
+                return "Mushrooms";
+            case Ingredient::Steak:
+                return "Steak";
+            case Ingredient::Eggplant:
+                return "Eggplant";
+            case Ingredient::GoatCheese:
+                return "GoatCheese";
+            case Ingredient::ChiefLove:
+                return "ChiefLove";
+            default:
+                return "Unknown";
+        }
+    };
+
     for (const auto &[ingredient, quantity] : _stock) {
-        std::cout << "    Ingredient " << static_cast<int>(ingredient) << ": "
+        std::cout << "    " << getIngredientName(ingredient) << ": "
                   << quantity << std::endl;
     }
 }

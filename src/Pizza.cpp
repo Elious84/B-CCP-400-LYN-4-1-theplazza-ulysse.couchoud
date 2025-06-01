@@ -2,11 +2,12 @@
 ** EPITECH PROJECT, 2025
 ** B-CCP-400-LYN-4-1-theplazza-ulysse.couchoud
 ** File description:
-** Pizza
+** Pizza - Version avec pack/unpack
 */
 
 #include "../include/Pizza.hpp"
 #include <sstream>
+#include <stdexcept>
 
 Pizza::Pizza(PizzaType type, PizzaSize size) : _type(type), _size(size)
 {
@@ -51,6 +52,8 @@ std::string Pizza::getSizeName() const
 void Pizza::initializeIngredients()
 {
     _ingredients.clear();
+
+    // Tous les pizzas ont de la pâte et de la tomate
     _ingredients.push_back(Ingredient::Dough);
     _ingredients.push_back(Ingredient::Tomato);
 
@@ -91,23 +94,41 @@ void Pizza::initializeCookingTime()
     }
 }
 
-std::string Pizza::serialize() const
+// Méthodes pack/unpack conformes au sujet
+std::string Pizza::pack() const
 {
     std::ostringstream oss;
-    oss << static_cast<int>(_type) << ":" << static_cast<int>(_size);
+    oss << static_cast<int>(_type) << ":" << static_cast<int>(_size) << ":"
+        << _cookingTime.count();
     return oss.str();
+}
+
+void Pizza::unpack(const std::string &data)
+{
+    std::istringstream iss(data);
+    std::string typeStr, sizeStr, timeStr;
+
+    if (std::getline(iss, typeStr, ':') && std::getline(iss, sizeStr, ':')
+        && std::getline(iss, timeStr)) {
+
+        _type = static_cast<PizzaType>(std::stoi(typeStr));
+        _size = static_cast<PizzaSize>(std::stoi(sizeStr));
+        _cookingTime = std::chrono::milliseconds(std::stoll(timeStr));
+
+        initializeIngredients();
+    } else {
+        throw std::runtime_error("Failed to unpack pizza data");
+    }
+}
+
+std::string Pizza::serialize() const
+{
+    return pack();
 }
 
 Pizza Pizza::deserialize(const std::string &data)
 {
-    std::istringstream iss(data);
-    std::string typeStr, sizeStr;
-
-    if (std::getline(iss, typeStr, ':') && std::getline(iss, sizeStr)) {
-        PizzaType type = static_cast<PizzaType>(std::stoi(typeStr));
-        PizzaSize size = static_cast<PizzaSize>(std::stoi(sizeStr));
-        return Pizza(type, size);
-    }
-
-    throw std::runtime_error("Failed to deserialize pizza");
+    Pizza pizza(PizzaType::Margarita, PizzaSize::S);// Pizza temporaire
+    pizza.unpack(data);
+    return pizza;
 }
